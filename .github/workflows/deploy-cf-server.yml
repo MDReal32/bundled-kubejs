@@ -29,8 +29,8 @@ env:
   SERVER_HOST: ${{ vars.SERVER_HOST }}
   SERVER_USER: ${{ vars.SERVER_USER }}
   SERVER_PORT: ${{ vars.SERVER_PORT || 22 }}
-  COMPOSE_DIR: /opt/stack/kubejs
-  STACK_DIR: /opt/stack
+  COMPOSE_DIR: ${{ vars.COMPOSE_DIR }}
+  STACK_DIR: ${{ vars.STACK_DIR }}
   SERVICE: cf-server
   CONTAINER: kubejs-cf-server
 

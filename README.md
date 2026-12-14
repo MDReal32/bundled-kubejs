@@ -106,6 +106,8 @@ The workflow reads these repository settings:
 | `SERVER_HOST` | variable | Host or IP of the server |
 | `SERVER_USER` | variable | SSH user (`debian`) |
 | `SERVER_PORT` | variable | SSH port of the server (defaults to 22) |
+| `COMPOSE_DIR` | variable | Folder of the cf-server compose file and `.env` (`/opt/stack/kubejs`) |
+| `STACK_DIR` | variable | Folder of the root compose file that every compose command runs from (`/opt/stack`) |
 | `SERVER_SSH_KEY` | secret | Private key authorized on the server |
 | `CURSEFORGE_API_KEY` | secret | CurseForge Core API key, written to `/opt/stack/kubejs/.env` on every deploy |
 
