@@ -28,7 +28,9 @@ env:
   IMAGE_NAME: ghcr.io/${{ github.repository }}/cf-server
   SERVER_HOST: ${{ vars.SERVER_HOST }}
   SERVER_USER: ${{ vars.SERVER_USER }}
-  COMPOSE_DIR: /opt/kubejs
+  SERVER_PORT: ${{ vars.SERVER_PORT || 22 }}
+  COMPOSE_DIR: /opt/stack/kubejs
+  STACK_DIR: /opt/stack
   SERVICE: cf-server
   CONTAINER: kubejs-cf-server
 
@@ -130,9 +132,10 @@ jobs:
         with:
           host: ${{ env.SERVER_HOST }}
           username: ${{ env.SERVER_USER }}
+          port: ${{ env.SERVER_PORT }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           command_timeout: 10m
-          envs: IMAGE_NAME,IMAGE_TAG,COMPOSE_DIR,SERVICE,CONTAINER,CURSEFORGE_API_KEY_B64
+          envs: IMAGE_NAME,IMAGE_TAG,COMPOSE_DIR,STACK_DIR,SERVICE,CONTAINER,CURSEFORGE_API_KEY_B64
           script: |
             set -eu
 
@@ -143,25 +146,26 @@ jobs:
             IMAGE="$REPO:$IMAGE_TAG"
             TARGET="$REPO:latest"
 
-            cd "$COMPOSE_DIR"
+            ENV_FILE="$COMPOSE_DIR/.env"
+            cd "$STACK_DIR"
 
             if [ -n "${CURSEFORGE_API_KEY_B64:-}" ]; then
               KEY=$(printf '%s' "$CURSEFORGE_API_KEY_B64" | base64 -d)
-              TMP=$(mktemp .env.XXXXXX)
-              { grep -v '^CURSEFORGE_API_KEY=' .env || true; printf "CURSEFORGE_API_KEY='%s'\n" "$KEY"; } > "$TMP"
-              mv "$TMP" .env
+              TMP=$(mktemp "$ENV_FILE.XXXXXX")
+              { grep -v '^CURSEFORGE_API_KEY=' "$ENV_FILE" || true; printf "CURSEFORGE_API_KEY='%s'\n" "$KEY"; } > "$TMP"
+              mv "$TMP" "$ENV_FILE"
               unset KEY
             fi
 
             if ! docker compose config --services | grep -Fx "$SERVICE" >/dev/null; then
-              echo "compose file in $COMPOSE_DIR has no service $SERVICE; refusing to deploy"
+              echo "compose stack in $STACK_DIR has no service $SERVICE; refusing to deploy"
               exit 1
             fi
             if ! docker compose config --images | grep -Fx "$TARGET" >/dev/null; then
-              echo "compose file in $COMPOSE_DIR does not reference $TARGET; refusing to deploy"
+              echo "compose stack in $STACK_DIR does not reference $TARGET; refusing to deploy"
               exit 1
             fi
-            if ! grep -Eq '^CURSEFORGE_API_KEY=.+' .env; then
+            if ! grep -Eq '^CURSEFORGE_API_KEY=.+' "$ENV_FILE"; then
               echo "CURSEFORGE_API_KEY is empty in $COMPOSE_DIR/.env; refusing to deploy"
               exit 1
             fi
