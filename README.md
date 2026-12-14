@@ -91,7 +91,7 @@ API_URL=http://localhost:3000 yarn kubejs:generator generate
 
 ### Deployment
 
-cf-server runs on a single AWS Lightsail host as a Docker Compose stack in `/opt/kubejs`: the `cf-server` container behind Nginx Proxy Manager, which terminates TLS. The compose file and `.env` live only on the server.
+cf-server runs on a single VPS as part of the Docker Compose stack in `/opt/stack`: its compose file and `.env` are in `/opt/stack/kubejs`, and every compose command runs from `/opt/stack`. Traffic comes through Cloudflare, a Cloudflare Tunnel and Nginx Proxy Manager to the `cf-server` container. The compose files and `.env` live only on the server.
 
 A push to `master` that touches `apps/cf-server` (or its build inputs) runs [deploy-cf-server.yml](.github/workflows/deploy-cf-server.yml):
 
@@ -104,11 +104,14 @@ The workflow reads these repository settings:
 | Name | Kind | Value |
 |---|---|---|
 | `SERVER_HOST` | variable | Host or IP of the server |
-| `SERVER_USER` | variable | SSH user (`ubuntu`) |
+| `SERVER_USER` | variable | SSH user (`debian`) |
+| `SERVER_PORT` | variable | SSH port of the server (defaults to 22) |
+| `COMPOSE_DIR` | variable | Folder of the cf-server compose file and `.env` (`/opt/stack/kubejs`) |
+| `STACK_DIR` | variable | Folder of the root compose file that every compose command runs from (`/opt/stack`) |
 | `SERVER_SSH_KEY` | secret | Private key authorized on the server |
-| `CURSEFORGE_API_KEY` | secret | CurseForge Core API key, written to `/opt/kubejs/.env` on every deploy |
+| `CURSEFORGE_API_KEY` | secret | CurseForge Core API key, written to `/opt/stack/kubejs/.env` on every deploy |
 
-Create the Core API key at [console.curseforge.com](https://console.curseforge.com/) under API keys; it starts with `$2a$10$`. The deploy refuses to run when `/opt/kubejs/.env` ends up without a non-empty `CURSEFORGE_API_KEY`. The server pulls from GHCR on its own, so the package must be public or the server must have run `docker login ghcr.io` once. The Nginx Proxy Manager admin UI listens on `127.0.0.1:81` only, reach it with `ssh -L 8181:127.0.0.1:81 <host>` and point a proxy host at `kubejs-cf-server:3000`.
+Create the Core API key at [console.curseforge.com](https://console.curseforge.com/) under API keys; it starts with `$2a$10$`. The deploy refuses to run when `/opt/stack/kubejs/.env` ends up without a non-empty `CURSEFORGE_API_KEY`. The server pulls from GHCR on its own, so the package must be public or the server must have run `docker login ghcr.io` once. The Nginx Proxy Manager admin UI is reachable only over Tailscale; point a proxy host at `kubejs-cf-server:3000`.
 
 ## Generator
 
